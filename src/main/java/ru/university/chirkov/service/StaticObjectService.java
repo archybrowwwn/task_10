@@ -1,16 +1,117 @@
 package ru.university.chirkov.service;
 
+import org.springframework.stereotype.Service;
+import ru.university.chirkov.api.StaticObjectRequest;
+import ru.university.chirkov.exception.BusinessException;
+import ru.university.chirkov.exception.StaticObjectNameException;
+import ru.university.chirkov.exception.StaticObjectNotFoundException;
+import ru.university.chirkov.model.BattleField;
+import ru.university.chirkov.model.Cell;
+import ru.university.chirkov.model.CombatUnit;
 import ru.university.chirkov.model.StaticObject;
+import ru.university.chirkov.repository.BattleFieldRepository;
+import ru.university.chirkov.repository.CombatUnitRepository;
 import ru.university.chirkov.repository.StaticObjectRepository;
 
+import java.util.ArrayList;
 import java.util.List;
 
+@Service
 public class StaticObjectService {
 
-    private StaticObjectRepository repository;
+    private final StaticObjectRepository repository;
+    private final BattleFieldRepository battleFieldRepository;
+    private final CombatUnitRepository combatUnitRepository;
 
-    public StaticObjectService(StaticObjectRepository repository) {
+    public StaticObjectService(StaticObjectRepository repository,
+                               BattleFieldRepository battleFieldRepository,
+                               CombatUnitRepository combatUnitRepository) {
         this.repository = repository;
+        this.battleFieldRepository = battleFieldRepository;
+        this.combatUnitRepository = combatUnitRepository;
+    }
+
+    public StaticObject create(StaticObjectRequest request) {
+        BattleField battleField = battleFieldRepository.get();
+
+        if (battleField == null) {
+            throw new BusinessException("Сначала создайте поле");
+        }
+
+        String name = request.name() == null ? "" : request.name().trim();
+
+        if (name.isEmpty()) {
+            throw new StaticObjectNameException();
+        }
+
+        if (request.width() <= 0 || request.height() <= 0) {
+            throw new BusinessException("Размеры должны быть больше нуля");
+        }
+
+        if (request.x() < 1 || request.y() < 1
+                || request.x() + request.width() - 1 > battleField.getWidth()
+                || request.y() + request.height() - 1 > battleField.getHeight()) {
+            throw new BusinessException("Объект выходит за границы поля");
+        }
+
+        List<Cell> cells = new ArrayList<>();
+
+        for (int row = request.y(); row < request.y() + request.height(); row++) {
+            for (int col = request.x(); col < request.x() + request.width(); col++) {
+                cells.add(new Cell(col, row));
+            }
+        }
+
+        for (StaticObject other : repository.findAll()) {
+            if (overlaps(cells, other.getCells())) {
+                throw new BusinessException("Клетка занята статическим объектом");
+            }
+        }
+
+        for (CombatUnit unit : combatUnitRepository.findAll()) {
+            if (overlaps(cells, unit.getCells())) {
+                throw new BusinessException("Клетка занята боевой единицей");
+            }
+        }
+
+        StaticObject object = new StaticObject(name, cells);
+        repository.add(object);
+        return object;
+    }
+
+    public StaticObject rename(int id, String newName) {
+        String name = newName == null ? "" : newName.trim();
+
+        if (name.isEmpty()) {
+            throw new StaticObjectNameException();
+        }
+
+        StaticObject object = repository.findById(id);
+
+        if (object == null) {
+            throw new StaticObjectNotFoundException(id);
+        }
+
+        object.setName(name);
+        repository.update(object);
+        return object;
+    }
+
+    public void delete(int id) {
+        if (!repository.remove(id)) {
+            throw new StaticObjectNotFoundException(id);
+        }
+    }
+
+    private boolean overlaps(List<Cell> first, List<Cell> second) {
+        for (Cell a : first) {
+            for (Cell b : second) {
+                if (a.getX() == b.getX() && a.getY() == b.getY()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public void add(StaticObject object) {

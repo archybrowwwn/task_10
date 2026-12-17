@@ -9,6 +9,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 
+import org.springframework.stereotype.Repository;
+
+@Repository
 public class BattleFieldRepositoryDatabaseImpl implements BattleFieldRepository {
 
     private static final int FIELD_ID = 1;
