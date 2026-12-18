@@ -1,7 +1,7 @@
 package ru.university.chirkov.service;
 
 import org.springframework.stereotype.Service;
-import ru.university.chirkov.api.CombatUnitRequest;
+import ru.university.chirkov.dto.CombatUnitRequest;
 import ru.university.chirkov.exception.BusinessException;
 import ru.university.chirkov.exception.CombatUnitNotFoundException;
 import ru.university.chirkov.model.BattleField;
@@ -36,47 +36,46 @@ public class CombatUnitService {
             throw new BusinessException("Сначала создайте поле");
         }
 
-        if (request.speed() < 0) {
-            throw new BusinessException("Скорость не может быть отрицательной");
-        }
+        validateStats(request.speed(), request.attackRange());
+        validateSize(request.width(), request.height());
+        validatePosition(
+                request.x(),
+                request.y(),
+                request.width(),
+                request.height(),
+                battleField
+        );
 
-        if (request.attackRange() <= 0) {
-            throw new BusinessException("Дальность стрельбы должна быть больше нуля");
-        }
+        List<Cell> cells = createCells(
+                request.x(),
+                request.y(),
+                request.width(),
+                request.height()
+        );
 
-        if (request.width() <= 0 || request.height() <= 0) {
-            throw new BusinessException("Размеры должны быть больше нуля");
-        }
-
-        if (request.x() < 1 || request.y() < 1
-                || request.x() + request.width() - 1 > battleField.getWidth()
-                || request.y() + request.height() - 1 > battleField.getHeight()) {
-            throw new BusinessException("Юнит выходит за пределы поля");
-        }
-
-        List<Cell> cells = new ArrayList<>();
-
-        for (int row = request.y(); row < request.y() + request.height(); row++) {
-            for (int col = request.x(); col < request.x() + request.width(); col++) {
-                cells.add(new Cell(col, row));
-            }
-        }
-
-        for (CombatUnit other : repository.findAll()) {
-            if (overlaps(cells, other.getCells())) {
-                throw new BusinessException("Клетка занята другой боевой единицей");
-            }
-        }
-
-        for (StaticObject object : staticObjectService.findAll()) {
-            if (overlaps(cells, object.getCells())) {
-                throw new BusinessException("Клетка занята статическим объектом");
-            }
-        }
+        validateCells(cells);
 
         CombatUnit unit = new CombatUnit(cells, request.speed());
         unit.setAttackRange(request.attackRange());
+
         repository.add(unit);
+        return unit;
+    }
+
+    public CombatUnit updateStats(int id, int speed, int attackRange, int damage) {
+        CombatUnit unit = findByIdOrThrow(id);
+
+        validateStats(speed, attackRange);
+
+        if (damage <= 0) {
+            throw new BusinessException("Урон должен быть больше нуля");
+        }
+
+        unit.setSpeed(speed);
+        unit.setAttackRange(attackRange);
+        unit.setDamage(damage);
+
+        repository.update(unit);
         return unit;
     }
 
@@ -87,11 +86,7 @@ public class CombatUnitService {
             throw new BusinessException("Сначала создайте поле");
         }
 
-        CombatUnit unit = repository.findById(id);
-
-        if (unit == null) {
-            throw new CombatUnitNotFoundException(id);
-        }
+        CombatUnit unit = findByIdOrThrow(id);
 
         if (unit.isDestroyed()) {
             throw new BusinessException("Уничтоженный юнит не может двигаться");
@@ -124,7 +119,9 @@ public class CombatUnitService {
         }
 
         if (x != currentX && y != currentY) {
-            throw new BusinessException("Двигаться можно только по горизонтали или вертикали");
+            throw new BusinessException(
+                    "Двигаться можно только по горизонтали или вертикали"
+            );
         }
 
         int dx = x - currentX;
@@ -148,7 +145,8 @@ public class CombatUnitService {
                 int nextY = oldCell.getY() + stepY * step;
 
                 for (CombatUnit other : allUnits) {
-                    if (other.getId() != id && occupies(other.getCells(), nextX, nextY)) {
+                    if (other.getId() != id
+                            && occupies(other.getCells(), nextX, nextY)) {
                         throw new BusinessException("Путь занят другим юнитом");
                     }
                 }
@@ -164,11 +162,15 @@ public class CombatUnitService {
         List<Cell> newCells = new ArrayList<>();
 
         for (Cell cell : unit.getCells()) {
-            newCells.add(new Cell(cell.getX() + dx, cell.getY() + dy));
+            newCells.add(new Cell(
+                    cell.getX() + dx,
+                    cell.getY() + dy
+            ));
         }
 
         unit.setCells(newCells);
         repository.update(unit);
+
         return unit;
     }
 
@@ -179,11 +181,7 @@ public class CombatUnitService {
             throw new BusinessException("Сначала создайте поле");
         }
 
-        CombatUnit shooter = repository.findById(shooterId);
-
-        if (shooter == null) {
-            throw new CombatUnitNotFoundException(shooterId);
-        }
+        CombatUnit shooter = findByIdOrThrow(shooterId);
 
         if (shooter.isDestroyed()) {
             throw new BusinessException("Уничтоженный юнит не может стрелять");
@@ -271,26 +269,6 @@ public class CombatUnitService {
         }
     }
 
-    private boolean overlaps(List<Cell> first, List<Cell> second) {
-        for (Cell a : first) {
-            for (Cell b : second) {
-                if (a.getX() == b.getX() && a.getY() == b.getY()) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private boolean occupies(List<Cell> cells, int x, int y) {
-        for (Cell cell : cells) {
-            if (cell.getX() == x && cell.getY() == y) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public void add(CombatUnit unit) {
         repository.add(unit);
     }
@@ -313,5 +291,95 @@ public class CombatUnitService {
 
     public void deleteAll() {
         repository.deleteAll();
+    }
+
+    private void validateStats(int speed, int attackRange) {
+        if (speed < 0) {
+            throw new BusinessException("Скорость не может быть отрицательной");
+        }
+
+        if (attackRange <= 0) {
+            throw new BusinessException(
+                    "Дальность стрельбы должна быть больше нуля"
+            );
+        }
+    }
+
+    private void validateSize(int width, int height) {
+        if (width <= 0 || height <= 0) {
+            throw new BusinessException("Размеры должны быть больше нуля");
+        }
+    }
+
+    private void validatePosition(int x, int y, int width, int height,
+                                  BattleField battleField) {
+        if (x < 1 || y < 1
+                || x + width - 1 > battleField.getWidth()
+                || y + height - 1 > battleField.getHeight()) {
+            throw new BusinessException("Юнит выходит за пределы поля");
+        }
+    }
+
+    private List<Cell> createCells(int x, int y, int width, int height) {
+        List<Cell> cells = new ArrayList<>();
+
+        for (int row = y; row < y + height; row++) {
+            for (int col = x; col < x + width; col++) {
+                cells.add(new Cell(col, row));
+            }
+        }
+
+        return cells;
+    }
+
+    private void validateCells(List<Cell> cells) {
+        for (CombatUnit unit : repository.findAll()) {
+            if (overlaps(cells, unit.getCells())) {
+                throw new BusinessException(
+                        "Клетка занята другой боевой единицей"
+                );
+            }
+        }
+
+        for (StaticObject object : staticObjectService.findAll()) {
+            if (overlaps(cells, object.getCells())) {
+                throw new BusinessException(
+                        "Клетка занята статическим объектом"
+                );
+            }
+        }
+    }
+
+    private CombatUnit findByIdOrThrow(int id) {
+        CombatUnit unit = repository.findById(id);
+
+        if (unit == null) {
+            throw new CombatUnitNotFoundException(id);
+        }
+
+        return unit;
+    }
+
+    private boolean overlaps(List<Cell> first, List<Cell> second) {
+        for (Cell firstCell : first) {
+            for (Cell secondCell : second) {
+                if (firstCell.getX() == secondCell.getX()
+                        && firstCell.getY() == secondCell.getY()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private boolean occupies(List<Cell> cells, int x, int y) {
+        for (Cell cell : cells) {
+            if (cell.getX() == x && cell.getY() == y) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

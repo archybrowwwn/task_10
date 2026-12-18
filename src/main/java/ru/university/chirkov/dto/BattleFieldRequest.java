@@ -1,4 +1,4 @@
-package ru.university.chirkov.api;
+package ru.university.chirkov.dto;
 
 public record BattleFieldRequest(int width, int height) {
 }

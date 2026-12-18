@@ -1,7 +1,7 @@
 package ru.university.chirkov.service;
 
 import org.springframework.stereotype.Service;
-import ru.university.chirkov.api.StaticObjectRequest;
+import ru.university.chirkov.dto.StaticObjectRequest;
 import ru.university.chirkov.exception.BusinessException;
 import ru.university.chirkov.exception.StaticObjectNameException;
 import ru.university.chirkov.exception.StaticObjectNotFoundException;
@@ -38,62 +38,32 @@ public class StaticObjectService {
             throw new BusinessException("Сначала создайте поле");
         }
 
-        String name = request.name() == null ? "" : request.name().trim();
+        String name = validateName(request.name());
+        validateSize(request.width(), request.height());
+        validatePosition(request, battleField);
 
-        if (name.isEmpty()) {
-            throw new StaticObjectNameException();
-        }
+        List<Cell> cells = createCells(
+                request.x(),
+                request.y(),
+                request.width(),
+                request.height()
+        );
 
-        if (request.width() <= 0 || request.height() <= 0) {
-            throw new BusinessException("Размеры должны быть больше нуля");
-        }
-
-        if (request.x() < 1 || request.y() < 1
-                || request.x() + request.width() - 1 > battleField.getWidth()
-                || request.y() + request.height() - 1 > battleField.getHeight()) {
-            throw new BusinessException("Объект выходит за границы поля");
-        }
-
-        List<Cell> cells = new ArrayList<>();
-
-        for (int row = request.y(); row < request.y() + request.height(); row++) {
-            for (int col = request.x(); col < request.x() + request.width(); col++) {
-                cells.add(new Cell(col, row));
-            }
-        }
-
-        for (StaticObject other : repository.findAll()) {
-            if (overlaps(cells, other.getCells())) {
-                throw new BusinessException("Клетка занята статическим объектом");
-            }
-        }
-
-        for (CombatUnit unit : combatUnitRepository.findAll()) {
-            if (overlaps(cells, unit.getCells())) {
-                throw new BusinessException("Клетка занята боевой единицей");
-            }
-        }
+        validateCells(cells);
 
         StaticObject object = new StaticObject(name, cells);
         repository.add(object);
+
         return object;
     }
 
     public StaticObject rename(int id, String newName) {
-        String name = newName == null ? "" : newName.trim();
-
-        if (name.isEmpty()) {
-            throw new StaticObjectNameException();
-        }
-
-        StaticObject object = repository.findById(id);
-
-        if (object == null) {
-            throw new StaticObjectNotFoundException(id);
-        }
+        String name = validateName(newName);
+        StaticObject object = findByIdOrThrow(id);
 
         object.setName(name);
         repository.update(object);
+
         return object;
     }
 
@@ -103,27 +73,16 @@ public class StaticObjectService {
         }
     }
 
-    private boolean overlaps(List<Cell> first, List<Cell> second) {
-        for (Cell a : first) {
-            for (Cell b : second) {
-                if (a.getX() == b.getX() && a.getY() == b.getY()) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    public void add(StaticObject object) {
-        repository.add(object);
-    }
-
     public List<StaticObject> findAll() {
         return repository.findAll();
     }
 
     public StaticObject findById(int id) {
         return repository.findById(id);
+    }
+
+    public void add(StaticObject object) {
+        repository.add(object);
     }
 
     public boolean update(StaticObject object) {
@@ -136,5 +95,83 @@ public class StaticObjectService {
 
     public void deleteAll() {
         repository.deleteAll();
+    }
+
+    private String validateName(String name) {
+        String trimmedName = name == null ? "" : name.trim();
+
+        if (trimmedName.isEmpty()) {
+            throw new StaticObjectNameException();
+        }
+
+        return trimmedName;
+    }
+
+    private void validateSize(int width, int height) {
+        if (width <= 0 || height <= 0) {
+            throw new BusinessException("Размеры должны быть больше нуля");
+        }
+    }
+
+    private void validatePosition(StaticObjectRequest request,
+                                  BattleField battleField) {
+        if (request.x() < 1 || request.y() < 1
+                || request.x() + request.width() - 1 > battleField.getWidth()
+                || request.y() + request.height() - 1 > battleField.getHeight()) {
+            throw new BusinessException("Объект выходит за границы поля");
+        }
+    }
+
+    private List<Cell> createCells(int x, int y, int width, int height) {
+        List<Cell> cells = new ArrayList<>();
+
+        for (int row = y; row < y + height; row++) {
+            for (int col = x; col < x + width; col++) {
+                cells.add(new Cell(col, row));
+            }
+        }
+
+        return cells;
+    }
+
+    private void validateCells(List<Cell> cells) {
+        for (StaticObject object : repository.findAll()) {
+            if (overlaps(cells, object.getCells())) {
+                throw new BusinessException(
+                        "Клетка занята статическим объектом"
+                );
+            }
+        }
+
+        for (CombatUnit unit : combatUnitRepository.findAll()) {
+            if (overlaps(cells, unit.getCells())) {
+                throw new BusinessException(
+                        "Клетка занята боевой единицей"
+                );
+            }
+        }
+    }
+
+    private StaticObject findByIdOrThrow(int id) {
+        StaticObject object = repository.findById(id);
+
+        if (object == null) {
+            throw new StaticObjectNotFoundException(id);
+        }
+
+        return object;
+    }
+
+    private boolean overlaps(List<Cell> first, List<Cell> second) {
+        for (Cell firstCell : first) {
+            for (Cell secondCell : second) {
+                if (firstCell.getX() == secondCell.getX()
+                        && firstCell.getY() == secondCell.getY()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

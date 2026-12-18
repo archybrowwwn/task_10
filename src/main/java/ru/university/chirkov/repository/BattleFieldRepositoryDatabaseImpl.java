@@ -1,5 +1,6 @@
 package ru.university.chirkov.repository;
 
+import org.springframework.stereotype.Repository;
 import ru.university.chirkov.model.BattleField;
 
 import javax.sql.DataSource;
@@ -8,8 +9,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-
-import org.springframework.stereotype.Repository;
 
 @Repository
 public class BattleFieldRepositoryDatabaseImpl implements BattleFieldRepository {
@@ -32,6 +31,7 @@ public class BattleFieldRepositoryDatabaseImpl implements BattleFieldRepository 
             statement.setInt(1, FIELD_ID);
             statement.setInt(2, battleField.getWidth());
             statement.setInt(3, battleField.getHeight());
+
             statement.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Не удалось сохранить поле боя", e);
@@ -51,10 +51,12 @@ public class BattleFieldRepositoryDatabaseImpl implements BattleFieldRepository 
                 if (!resultSet.next()) {
                     return null;
                 }
+
                 return new BattleField(
                         resultSet.getInt("width"),
                         resultSet.getInt("height"),
-                        new ArrayList<>());
+                        new ArrayList<>()
+                );
             }
         } catch (SQLException e) {
             throw new RuntimeException("Не удалось получить поле боя", e);
@@ -71,6 +73,7 @@ public class BattleFieldRepositoryDatabaseImpl implements BattleFieldRepository 
             statement.setInt(1, battleField.getWidth());
             statement.setInt(2, battleField.getHeight());
             statement.setInt(3, FIELD_ID);
+
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
             throw new RuntimeException("Не удалось обновить поле боя", e);
@@ -85,6 +88,7 @@ public class BattleFieldRepositoryDatabaseImpl implements BattleFieldRepository 
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, FIELD_ID);
+
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
             throw new RuntimeException("Не удалось удалить поле боя", e);

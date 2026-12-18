@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/battlefield
+    username: battlefield
+    password: battlefield
+  sql:
+    init:
+      mode: always

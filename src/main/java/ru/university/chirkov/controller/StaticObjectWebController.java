@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import ru.university.chirkov.api.StaticObjectRequest;
+import ru.university.chirkov.dto.StaticObjectRequest;
 import ru.university.chirkov.exception.BusinessException;
 import ru.university.chirkov.service.StaticObjectService;
 
@@ -28,10 +28,13 @@ public class StaticObjectWebController {
                       @RequestParam int height,
                       RedirectAttributes redirect) {
         try {
-            staticObjectService.create(new StaticObjectRequest(name, x, y, width, height));
+            staticObjectService.create(
+                    new StaticObjectRequest(name, x, y, width, height)
+            );
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
+
         return "redirect:/";
     }
 
@@ -44,16 +47,19 @@ public class StaticObjectWebController {
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
+
         return "redirect:/";
     }
 
     @PostMapping("/{id}/delete")
-    public String delete(@PathVariable int id, RedirectAttributes redirect) {
+    public String delete(@PathVariable int id,
+                         RedirectAttributes redirect) {
         try {
             staticObjectService.delete(id);
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
+
         return "redirect:/";
     }
 }

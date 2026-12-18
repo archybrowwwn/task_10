@@ -1,5 +1,6 @@
 package ru.university.chirkov.repository;
 
+import org.springframework.stereotype.Repository;
 import ru.university.chirkov.model.Cell;
 import ru.university.chirkov.model.StaticObject;
 
@@ -10,8 +11,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-
-import org.springframework.stereotype.Repository;
 
 @Repository
 public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepository {
@@ -33,10 +32,14 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
                 statement.setString(1, object.getName());
 
                 int id;
+
                 try (ResultSet resultSet = statement.executeQuery()) {
                     if (!resultSet.next()) {
-                        throw new SQLException("Не удалось получить id статического объекта");
+                        throw new SQLException(
+                                "Не удалось получить id статического объекта"
+                        );
                     }
+
                     id = resultSet.getInt(1);
                 }
 
@@ -48,7 +51,10 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
                 throw e;
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось добавить статический объект", e);
+            throw new RuntimeException(
+                    "Не удалось добавить статический объект",
+                    e
+            );
         }
     }
 
@@ -63,13 +69,18 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
             List<StaticObject> objects = new ArrayList<>();
 
             while (resultSet.next()) {
-                List<Cell> cells = getCells(connection, resultSet.getInt("id"));
+                int id = resultSet.getInt("id");
+                List<Cell> cells = getCells(connection, id);
+
                 objects.add(toObject(resultSet, cells));
             }
 
             return objects;
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось получить статические объекты", e);
+            throw new RuntimeException(
+                    "Не удалось получить статические объекты",
+                    e
+            );
         }
     }
 
@@ -86,10 +97,15 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
                 if (!resultSet.next()) {
                     return null;
                 }
-                return toObject(resultSet, getCells(connection, id));
+
+                List<Cell> cells = getCells(connection, id);
+                return toObject(resultSet, cells);
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось найти статический объект", e);
+            throw new RuntimeException(
+                    "Не удалось найти статический объект",
+                    e
+            );
         }
     }
 
@@ -111,6 +127,7 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
 
                 deleteCells(connection, object.getId());
                 saveCells(connection, object.getId(), object.getCells());
+
                 connection.commit();
                 return true;
             } catch (SQLException | RuntimeException e) {
@@ -118,7 +135,10 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
                 throw e;
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось обновить статический объект", e);
+            throw new RuntimeException(
+                    "Не удалось обновить статический объект",
+                    e
+            );
         }
     }
 
@@ -132,7 +152,10 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
             statement.setInt(1, id);
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось удалить статический объект", e);
+            throw new RuntimeException(
+                    "Не удалось удалить статический объект",
+                    e
+            );
         }
     }
 
@@ -145,12 +168,15 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
 
             statement.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось удалить статические объекты", e);
+            throw new RuntimeException(
+                    "Не удалось удалить статические объекты",
+                    e
+            );
         }
     }
 
-    private void saveCells(Connection connection, int objectId, List<Cell> cells)
-            throws SQLException {
+    private void saveCells(Connection connection, int objectId,
+                           List<Cell> cells) throws SQLException {
         String sql = "INSERT INTO staticobjects_cells (staticobjects_id, x, y) "
                 + "VALUES (?, ?, ?)";
 
@@ -159,12 +185,14 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
                 statement.setInt(1, objectId);
                 statement.setInt(2, cell.getX());
                 statement.setInt(3, cell.getY());
+
                 statement.executeUpdate();
             }
         }
     }
 
-    private void deleteCells(Connection connection, int objectId) throws SQLException {
+    private void deleteCells(Connection connection, int objectId)
+            throws SQLException {
         String sql = "DELETE FROM staticobjects_cells WHERE staticobjects_id = ?";
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -173,7 +201,8 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
         }
     }
 
-    private List<Cell> getCells(Connection connection, int objectId) throws SQLException {
+    private List<Cell> getCells(Connection connection, int objectId)
+            throws SQLException {
         String sql = "SELECT x, y FROM staticobjects_cells "
                 + "WHERE staticobjects_id = ? ORDER BY id";
 
@@ -184,7 +213,10 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
-                    cells.add(new Cell(resultSet.getInt("x"), resultSet.getInt("y")));
+                    cells.add(new Cell(
+                            resultSet.getInt("x"),
+                            resultSet.getInt("y")
+                    ));
                 }
             }
         }
@@ -192,8 +224,13 @@ public class StaticObjectRepositoryDatabaseImpl implements StaticObjectRepositor
         return cells;
     }
 
-    private StaticObject toObject(ResultSet resultSet, List<Cell> cells) throws SQLException {
-        StaticObject object = new StaticObject(resultSet.getString("name"), cells);
+    private StaticObject toObject(ResultSet resultSet, List<Cell> cells)
+            throws SQLException {
+        StaticObject object = new StaticObject(
+                resultSet.getString("name"),
+                cells
+        );
+
         object.setId(resultSet.getInt("id"));
         return object;
     }

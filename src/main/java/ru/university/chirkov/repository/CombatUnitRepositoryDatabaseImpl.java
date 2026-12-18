@@ -1,5 +1,6 @@
 package ru.university.chirkov.repository;
 
+import org.springframework.stereotype.Repository;
 import ru.university.chirkov.model.Cell;
 import ru.university.chirkov.model.CombatUnit;
 
@@ -10,8 +11,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-
-import org.springframework.stereotype.Repository;
 
 @Repository
 public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
@@ -24,8 +23,9 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
 
     @Override
     public void add(CombatUnit unit) {
-        String sql = "INSERT INTO combatunits (speed, health, attack_range, damage) "
-                + "VALUES (?, ?, ?, ?) RETURNING id";
+        String sql = "INSERT INTO combatunits (id, speed, health, attack_range, damage) "
+                + "VALUES ((SELECT COALESCE(MAX(id), 0) + 1 FROM combatunits), ?, ?, ?, ?) "
+                + "RETURNING id";
 
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
@@ -37,10 +37,14 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
                 statement.setInt(4, unit.getDamage());
 
                 int id;
+
                 try (ResultSet resultSet = statement.executeQuery()) {
                     if (!resultSet.next()) {
-                        throw new SQLException("Не удалось получить id боевой единицы");
+                        throw new SQLException(
+                                "Не удалось получить id боевой единицы"
+                        );
                     }
+
                     id = resultSet.getInt(1);
                 }
 
@@ -52,7 +56,10 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
                 throw e;
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось добавить боевую единицу", e);
+            throw new RuntimeException(
+                    "Не удалось добавить боевую единицу",
+                    e
+            );
         }
     }
 
@@ -68,13 +75,18 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
             List<CombatUnit> units = new ArrayList<>();
 
             while (resultSet.next()) {
-                List<Cell> cells = getCells(connection, resultSet.getInt("id"));
+                int id = resultSet.getInt("id");
+                List<Cell> cells = getCells(connection, id);
+
                 units.add(toUnit(resultSet, cells));
             }
 
             return units;
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось получить боевые единицы", e);
+            throw new RuntimeException(
+                    "Не удалось получить боевые единицы",
+                    e
+            );
         }
     }
 
@@ -92,10 +104,15 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
                 if (!resultSet.next()) {
                     return null;
                 }
-                return toUnit(resultSet, getCells(connection, id));
+
+                List<Cell> cells = getCells(connection, id);
+                return toUnit(resultSet, cells);
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось найти боевую единицу", e);
+            throw new RuntimeException(
+                    "Не удалось найти боевую единицу",
+                    e
+            );
         }
     }
 
@@ -122,6 +139,7 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
 
                 deleteCells(connection, unit.getId());
                 saveCells(connection, unit.getId(), unit.getCells());
+
                 connection.commit();
                 return true;
             } catch (SQLException | RuntimeException e) {
@@ -129,7 +147,10 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
                 throw e;
             }
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось обновить боевую единицу", e);
+            throw new RuntimeException(
+                    "Не удалось обновить боевую единицу",
+                    e
+            );
         }
     }
 
@@ -143,7 +164,10 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
             statement.setInt(1, id);
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось удалить боевую единицу", e);
+            throw new RuntimeException(
+                    "Не удалось удалить боевую единицу",
+                    e
+            );
         }
     }
 
@@ -156,12 +180,15 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
 
             statement.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Не удалось удалить боевые единицы", e);
+            throw new RuntimeException(
+                    "Не удалось удалить боевые единицы",
+                    e
+            );
         }
     }
 
-    private void saveCells(Connection connection, int unitId, List<Cell> cells)
-            throws SQLException {
+    private void saveCells(Connection connection, int unitId,
+                           List<Cell> cells) throws SQLException {
         String sql = "INSERT INTO combatunits_cells (combatunits_id, x, y) "
                 + "VALUES (?, ?, ?)";
 
@@ -175,7 +202,8 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
         }
     }
 
-    private void deleteCells(Connection connection, int unitId) throws SQLException {
+    private void deleteCells(Connection connection, int unitId)
+            throws SQLException {
         String sql = "DELETE FROM combatunits_cells WHERE combatunits_id = ?";
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -184,7 +212,8 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
         }
     }
 
-    private List<Cell> getCells(Connection connection, int unitId) throws SQLException {
+    private List<Cell> getCells(Connection connection, int unitId)
+            throws SQLException {
         String sql = "SELECT x, y FROM combatunits_cells "
                 + "WHERE combatunits_id = ? ORDER BY id";
 
@@ -195,7 +224,10 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
-                    cells.add(new Cell(resultSet.getInt("x"), resultSet.getInt("y")));
+                    cells.add(new Cell(
+                            resultSet.getInt("x"),
+                            resultSet.getInt("y")
+                    ));
                 }
             }
         }
@@ -203,12 +235,18 @@ public class CombatUnitRepositoryDatabaseImpl implements CombatUnitRepository {
         return cells;
     }
 
-    private CombatUnit toUnit(ResultSet resultSet, List<Cell> cells) throws SQLException {
-        CombatUnit unit = new CombatUnit(cells, resultSet.getInt("speed"));
+    private CombatUnit toUnit(ResultSet resultSet, List<Cell> cells)
+            throws SQLException {
+        CombatUnit unit = new CombatUnit(
+                cells,
+                resultSet.getInt("speed")
+        );
+
         unit.setId(resultSet.getInt("id"));
         unit.setHealth(resultSet.getInt("health"));
         unit.setAttackRange(resultSet.getInt("attack_range"));
         unit.setDamage(resultSet.getInt("damage"));
+
         return unit;
     }
 }

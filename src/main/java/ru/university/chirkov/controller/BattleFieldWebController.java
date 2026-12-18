@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import ru.university.chirkov.api.BattleFieldRequest;
+import ru.university.chirkov.dto.BattleFieldRequest;
 import ru.university.chirkov.exception.BusinessException;
 import ru.university.chirkov.model.BattleField;
 import ru.university.chirkov.service.BattleFieldService;
@@ -55,6 +55,7 @@ public class BattleFieldWebController {
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
+
         return "redirect:/";
     }
 
@@ -67,6 +68,7 @@ public class BattleFieldWebController {
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
+
         return "redirect:/";
     }
 
@@ -77,6 +79,7 @@ public class BattleFieldWebController {
         } catch (BusinessException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
+
         return "redirect:/";
     }
 
@@ -84,9 +87,18 @@ public class BattleFieldWebController {
         CellView[][] grid = new CellView[field.getHeight()][field.getWidth()];
 
         for (var object : staticObjectService.findAll()) {
+            String name = object.getName();
+            String letter = name == null || name.isBlank()
+                    ? "#"
+                    : name.substring(0, 1).toUpperCase();
+
             for (var cell : object.getCells()) {
                 if (inside(field, cell.getX(), cell.getY())) {
-                    grid[cell.getY() - 1][cell.getX() - 1] = new CellView("#", "object");
+                    grid[cell.getY() - 1][cell.getX() - 1] = new CellView(
+                            letter,
+                            "object",
+                            name + " (" + cell.getX() + ", " + cell.getY() + ")"
+                    );
                 }
             }
         }
@@ -94,8 +106,13 @@ public class BattleFieldWebController {
         for (var unit : combatUnitService.findAll()) {
             for (var cell : unit.getCells()) {
                 if (inside(field, cell.getX(), cell.getY())) {
-                    grid[cell.getY() - 1][cell.getX() - 1] =
-                            new CellView(String.valueOf(unit.getId()), "unit");
+                    grid[cell.getY() - 1][cell.getX() - 1] = new CellView(
+                            String.valueOf(unit.getId()),
+                            "unit",
+                            "Юнит #" + unit.getId() + ", здоровье "
+                                    + unit.getHealth()
+                                    + " (" + cell.getX() + ", " + cell.getY() + ")"
+                    );
                 }
             }
         }
@@ -104,9 +121,19 @@ public class BattleFieldWebController {
 
         for (int y = 0; y < field.getHeight(); y++) {
             List<CellView> row = new ArrayList<>();
+
             for (int x = 0; x < field.getWidth(); x++) {
-                row.add(grid[y][x] != null ? grid[y][x] : new CellView("", "empty"));
+                if (grid[y][x] != null) {
+                    row.add(grid[y][x]);
+                } else {
+                    row.add(new CellView(
+                            "",
+                            "empty",
+                            "(" + (x + 1) + ", " + (y + 1) + ")"
+                    ));
+                }
             }
+
             rows.add(row);
         }
 
@@ -114,6 +141,8 @@ public class BattleFieldWebController {
     }
 
     private boolean inside(BattleField field, int x, int y) {
-        return x >= 1 && y >= 1 && x <= field.getWidth() && y <= field.getHeight();
+        return x >= 1 && y >= 1
+                && x <= field.getWidth()
+                && y <= field.getHeight();
     }
 }
