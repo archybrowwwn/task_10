@@ -1,0 +1,56 @@
+@media (max-width: 768px) {
+    body {
+        padding: 24px 4%;
+    }
+
+    h1 {
+        font-size: 28px;
+    }
+
+    h2 {
+        font-size: 18px;
+    }
+
+    table.field {
+        --board-padding: 12px;
+        --board-gap: 2px;
+    }
+
+    table.field td {
+        width: 34px;
+        height: 34px;
+        font-size: 11px;
+    }
+
+    form {
+        padding: 14px;
+    }
+
+    .card {
+        padding: 16px;
+    }
+
+    .card .action-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    .form-grid {
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .form-group,
+    .form-group--wide {
+        flex: none;
+        width: 100%;
+    }
+
+    .form-actions {
+        flex-direction: column;
+    }
+
+    .form-actions button {
+        width: 100%;
+    }
+}

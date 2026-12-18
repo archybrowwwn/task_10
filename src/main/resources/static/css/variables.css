@@ -1,0 +1,30 @@
+:root {
+    color-scheme: only dark;
+
+    --nothing-black: #000000;
+    --nothing-white: #ffffff;
+    --nothing-red: #d71921;
+
+    --bg: #000000;
+    --dot: #262626;
+    --surface: #0f0f0f;
+    --surface-secondary: #171717;
+
+    --text: #ffffff;
+    --muted: #8a8a8a;
+    --border: #242424;
+    --border-strong: #383838;
+    --accent: var(--nothing-red);
+    --success: #4ade80;
+
+    --radius-small: 10px;
+    --radius-medium: 16px;
+    --radius-large: 24px;
+    --radius-pill: 999px;
+
+    --field-gap: 12px;
+    --group-gap: 32px;
+
+    --control-height: 40px;
+    --control-height-compact: 36px;
+}

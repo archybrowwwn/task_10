@@ -1,0 +1,223 @@
+.board {
+    margin-bottom: 8px;
+}
+
+.board-caption {
+    margin: 0 0 12px;
+    text-align: center;
+}
+
+.board-scroll {
+    display: flex;
+    padding-bottom: 4px;
+    overflow-x: auto;
+}
+
+table.field {
+    --board-padding: 20px;
+    --board-gap: 4px;
+    --axis-gap: calc(var(--board-padding) - var(--board-gap));
+    flex: none;
+    width: max-content;
+    border-collapse: separate;
+    border-spacing: var(--board-gap);
+    margin: 0 auto;
+    padding: calc(var(--board-padding) - var(--board-gap));
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-large);
+}
+
+table.field th,
+table.field td {
+    padding: 0;
+}
+
+table.field td {
+    width: var(--cell, 44px);
+    height: var(--cell, 44px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+    background: var(--surface-secondary);
+    color: var(--text);
+    text-align: center;
+    vertical-align: middle;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+}
+
+table.field td.empty {
+    background: #121212;
+    border-color: #1c1c1c;
+}
+
+table.field td.unit {
+    background: hsl(calc(var(--id) * 137) 85% 62%);
+    border-color: hsl(calc(var(--id) * 137) 85% 62%);
+    color: var(--nothing-black);
+}
+
+table.field td.object {
+    background: #2b2b2b;
+    border-color: #3f3f3f;
+    color: var(--muted);
+}
+
+table.field th.axis {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    text-align: center;
+    vertical-align: middle;
+    width: auto;
+    height: auto;
+}
+
+table.field thead th.axis {
+    padding: 0 0 var(--axis-gap);
+}
+
+table.field tbody th.axis {
+    padding: 0 var(--axis-gap) 0 0;
+    text-align: right;
+}
+
+.unit-dot {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: hsl(calc(var(--id) * 137) 85% 62%);
+}
+
+.page-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+    align-items: start;
+    margin-top: 24px;
+}
+
+.page-side {
+    position: sticky;
+    top: 16px;
+    min-width: 0;
+    container-type: inline-size;
+}
+
+.page-side .board {
+    margin: 0;
+}
+
+.page-side .board-caption {
+    margin: 0 0 10px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.page-side .board-scroll {
+    justify-content: center;
+    padding-bottom: 0;
+    max-height: calc(100vh - 80px);
+    overflow: auto;
+}
+
+.page-side table.field {
+    --board-padding: 16px;
+    --axis: 28px;
+    --cell: clamp(
+            24px,
+            min(
+                    calc((100cqw - var(--axis) - 2 * var(--board-padding) - (var(--cols) + 1) * var(--board-gap)) / var(--cols) - 2px),
+                    calc((100vh - 170px - (var(--rows) + 1) * var(--board-gap)) / var(--rows) - 2px)
+            ),
+            72px
+    );
+}
+
+.page-main {
+    min-width: 0;
+    container-type: inline-size;
+}
+
+.page-main > .entity-section:first-child > h2 {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+@container (max-width: 620px) {
+    .page-main .unit-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .page-main .unit-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .page-main .unit-move,
+    .page-main .unit-fire {
+        min-height: auto;
+    }
+
+    .page-main .unit-edit-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .page-main .unit-edit-fields button {
+        grid-column: 1 / -1;
+    }
+
+    .page-main .object-stats {
+        grid-template-columns: 1fr;
+    }
+}
+
+@container (max-width: 420px) {
+    .page-main .unit-edit-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .page-main .unit-edit-fields button {
+        grid-column: auto;
+        width: 100%;
+    }
+
+    .page-main .unit-move-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .page-main .unit-move-fields button {
+        grid-column: 1 / -1;
+    }
+
+    .page-main .object-rename-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .page-main .object-rename-fields button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 1000px) {
+    .page-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .page-side {
+        position: static;
+    }
+
+    .page-side .board-scroll {
+        max-height: none;
+    }
+}
