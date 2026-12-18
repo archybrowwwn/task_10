@@ -1,0 +1,67 @@
+<div th:fragment="content" class="field-management">
+
+    <h2>Управление полем</h2>
+
+    <form class="create-entity-form field-management-form"
+          method="post"
+          th:action="@{/field/update}">
+
+        <div class="form-grid">
+
+            <div class="form-group create-form-panel">
+
+                <h4 class="group-title">
+                    <span class="unit-icon icon-size"></span>
+                    Размер поля
+                </h4>
+
+                <div class="group-fields">
+
+                    <label class="form-field">
+                        Ширина
+
+                        <input type="number"
+                               name="width"
+                               min="1"
+                               th:value="${field.width}"
+                               required>
+                    </label>
+
+                    <label class="form-field">
+                        Высота
+
+                        <input type="number"
+                               name="height"
+                               min="1"
+                               th:value="${field.height}"
+                               required>
+                    </label>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="form-actions">
+
+            <button type="submit">
+                Изменить размер
+            </button>
+
+            <button type="submit"
+                    class="field-delete-button"
+                    th:formaction="@{/field/delete}"
+                    formnovalidate
+                    onclick="return confirm('Удалить поле вместе со всеми юнитами и объектами?')">
+
+                <span class="unit-icon icon-trash"></span>
+                Удалить поле
+
+            </button>
+
+        </div>
+
+    </form>
+
+</div>

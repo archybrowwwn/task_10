@@ -1,0 +1,43 @@
+<div th:fragment="content">
+
+    <div class="cell-warning" role="alert" th:if="${error}">
+        <img th:src="@{/icons/circle-alert.svg}"
+             class="cell-warning__icon"
+             alt="">
+        <span th:text="${error}"></span>
+    </div>
+
+    <p class="message"
+       th:if="${message}"
+       th:classappend="${message.contains('уничтожен') ? ' message--destroyed' :
+           (message.contains('попал в препятствие') ? ' message--obstacle' :
+           (message.contains('Попадание в юнита') ? ' message--hit' :
+           (message.contains('не достиг') or
+            message.contains('занят') or
+            message.contains('Нельзя') or
+            message.contains('пределы поля') ? ' message--error' : '')))}">
+
+        <img class="message__icon"
+             th:if="${message.contains('не достиг') or message.contains('занят') or message.contains('Нельзя') or message.contains('пределы поля')}"
+             th:src="@{/icons/circle-alert.svg}"
+             alt="">
+
+        <img class="message__icon"
+             th:if="${message.contains('попал в препятствие')}"
+             th:src="@{/icons/brick-wall.svg}"
+             alt="">
+
+        <img class="message__icon"
+             th:if="${message.contains('Попадание в юнита') and !message.contains('уничтожен')}"
+             th:src="@{/icons/crosshair-target.svg}"
+             alt="">
+
+        <img class="message__icon"
+             th:if="${message.contains('уничтожен')}"
+             th:src="@{/icons/skull.svg}"
+             alt="">
+
+        <span th:text="${message}"></span>
+    </p>
+
+</div>

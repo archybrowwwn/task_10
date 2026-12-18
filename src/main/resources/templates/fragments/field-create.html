@@ -1,0 +1,32 @@
+<div th:fragment="content" th:if="${field == null}">
+    <p class="field-create-empty-message">Поле ещё не создано.</p>
+
+    <form class="create-entity-form create-field-form"
+          method="post"
+          th:action="@{/field}">
+
+        <div class="form-grid">
+            <div class="form-group create-form-panel">
+                <h4 class="group-title">
+                    <span class="unit-icon icon-size"></span>
+                    Размер поля
+                </h4>
+
+                <div class="group-fields">
+                    <label class="form-field">
+                        Ширина
+                        <input type="number" name="width" min="1" required>
+                    </label>
+                    <label class="form-field">
+                        Высота
+                        <input type="number" name="height" min="1" required>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">Создать поле</button>
+        </div>
+    </form>
+</div>

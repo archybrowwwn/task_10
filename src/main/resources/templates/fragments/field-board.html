@@ -1,0 +1,29 @@
+<section class="board" th:fragment="content">
+    <p class="board-caption"
+       th:text="'Размер поля: ' + ${field.width} + ' × ' + ${field.height}"></p>
+
+    <div class="board-scroll">
+        <table class="field"
+               th:style="'--cols:' + ${field.width} + ';--rows:' + ${field.height}">
+            <thead>
+            <tr>
+                <th class="axis"></th>
+                <th class="axis"
+                    th:each="n : ${#numbers.sequence(1, field.width)}"
+                    th:text="${n}"></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row, rowStat : ${rows}">
+                <th class="axis" th:text="${rowStat.count}"></th>
+                <td th:each="cell, cellStat : ${row}"
+                    th:class="${cell.css()}"
+                    th:title="${cell.title()}"
+                    th:attr="data-x=${cellStat.count},data-y=${rowStat.count},data-unit-id=${#strings.contains(cell.css(), 'unit') ? cell.text() : null}"
+                    th:style="${#strings.contains(cell.css(), 'unit') ? '--id:' + cell.text() : null}"
+                    th:text="${cell.text()}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,199 @@
+<div th:fragment="content" class="entity-section">
+
+    <h2>Статические объекты</h2>
+
+    <p class="empty-state" th:if="${objects.isEmpty()}">
+        Статических объектов пока нет.
+    </p>
+
+    <ul class="cards" th:if="${!objects.isEmpty()}">
+
+        <li class="card unit-card object-card" th:each="o : ${objects}">
+
+            <div class="unit-card-head">
+
+                <div class="unit-title">
+                    <span class="object-dot"></span>
+
+                    <h3 th:text="${o.name + ' #' + o.id}"></h3>
+                </div>
+
+                <form method="post"
+                      th:action="@{/objects/{id}/delete(id=${o.id})}"
+                      onsubmit="return confirm('Удалить объект?')">
+
+                    <button type="submit" class="unit-delete-button">
+                        <span class="unit-icon icon-trash"></span>
+                        Удалить
+                    </button>
+
+                </form>
+
+            </div>
+
+            <div class="unit-section">
+
+                <h4 class="unit-section-label">Параметры</h4>
+
+                <div class="object-stats">
+
+                    <div class="object-stat">
+
+                        <div class="object-stat-title">
+                            <span class="unit-icon icon-position"></span>
+                            Позиция
+                        </div>
+
+                        <strong th:text="${#strings.listJoin(o.cells.![ '(' + x + ', ' + y + ')' ], '; ')}"></strong>
+
+                    </div>
+
+                    <div class="object-stat">
+
+                        <div class="object-stat-title">
+                            <span class="unit-icon icon-size"></span>
+                            Размер
+                        </div>
+
+                        <strong th:text="${#lists.size(o.cells) + ' кл.'}"></strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="unit-section">
+
+                <h4 class="unit-section-label">Настройки</h4>
+
+                <details class="unit-panel unit-disclosure object-disclosure">
+
+                    <summary class="unit-disclosure-title">
+                        <span class="unit-icon icon-settings"></span>
+                        <span>Название</span>
+                        <span class="disclosure-arrow"></span>
+                    </summary>
+
+                    <form class="object-rename"
+                          method="post"
+                          th:action="@{/objects/{id}/rename(id=${o.id})}">
+
+                        <div class="object-rename-fields">
+
+                            <label>
+                                <span>Новое название</span>
+
+                                <input type="text"
+                                       name="name"
+                                       placeholder="Например, Стена"
+                                       required>
+                            </label>
+
+                            <button type="submit" class="btn-small">
+                                Переименовать
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </details>
+
+            </div>
+
+        </li>
+    </ul>
+
+    <form class="create-entity-form create-object-form"
+          method="post"
+          th:action="@{/objects}">
+
+        <div class="form-grid">
+
+            <div class="form-group create-form-panel">
+
+                <h4 class="group-title">
+                    <span class="unit-icon icon-position"></span>
+                    Позиция
+                </h4>
+
+                <div class="group-fields">
+
+                    <label class="form-field">
+                        X
+                        <input type="number"
+                               name="x"
+                               min="1"
+                               value="1"
+                               required>
+                    </label>
+
+                    <label class="form-field">
+                        Y
+                        <input type="number"
+                               name="y"
+                               min="1"
+                               value="1"
+                               required>
+                    </label>
+
+                </div>
+            </div>
+
+            <div class="form-group create-form-panel">
+
+                <h4 class="group-title">
+                    <span class="unit-icon icon-size"></span>
+                    Размер
+                </h4>
+
+                <div class="group-fields">
+
+                    <label class="form-field">
+                        Ширина
+                        <input type="number"
+                               name="width"
+                               min="1"
+                               value="1"
+                               required>
+                    </label>
+
+                    <label class="form-field">
+                        Высота
+                        <input type="number"
+                               name="height"
+                               min="1"
+                               value="1"
+                               required>
+                    </label>
+
+                </div>
+            </div>
+
+            <div class="form-group create-form-panel">
+
+                <h4 class="group-title">
+                    <span class="unit-icon icon-settings"></span>
+                    Название
+                </h4>
+
+                <label class="form-field">
+                    Название
+                    <input type="text"
+                           name="name"
+                           placeholder="Например, Стена"
+                           required>
+                </label>
+
+            </div>
+
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">Добавить объект</button>
+        </div>
+
+    </form>
+
+</div>

@@ -1,143 +1,41 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="only dark">
     <title>Поле боя</title>
-    <style>
-        body { font-family: sans-serif; margin: 30px; }
-        .error { color: #b00020; font-weight: bold; }
-        .message { color: #1b5e20; font-weight: bold; }
-        table.field { border-collapse: collapse; margin: 15px 0; }
-        table.field td { width: 36px; height: 36px; border: 1px solid #999;
-            text-align: center; font-weight: bold; }
-        td.unit { background: #8ecae6; }
-        td.object { background: #bbb; }
-        table.list th, table.list td { border: 1px solid #999; padding: 4px 10px; }
-        form { margin: 10px 0; }
-        table.list form { margin: 0; }
-    </style>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" th:href="@{/css/variables.css}">
+    <link rel="stylesheet" th:href="@{/css/base.css}">
+    <link rel="stylesheet" th:href="@{/css/board.css}">
+    <link rel="stylesheet" th:href="@{/css/cards.css}">
+    <link rel="stylesheet" th:href="@{/css/forms.css}">
+    <link rel="stylesheet" th:href="@{/css/responsive.css}">
+    <link rel="stylesheet" th:href="@{/css/polish.css}">
+    <script th:src="@{/js/projectile-animation.js}" defer></script>
 </head>
 <body>
-<h1>Поле боя</h1>
+<div th:replace="~{fragments/header :: content}"></div>
+<div th:replace="~{fragments/messages :: content}"></div>
+<div th:replace="~{fragments/field-create :: content}"></div>
 
-<p class="error" th:if="${error}" th:text="${error}"></p>
-<p class="message" th:if="${message}" th:text="${message}"></p>
+<div class="page-layout" th:if="${field != null}">
 
-<div th:if="${field == null}">
-    <p>Поле ещё не создано.</p>
-    <form method="post" th:action="@{/field}">
-        Ширина: <input type="number" name="width" min="1" required>
-        Высота: <input type="number" name="height" min="1" required>
-        <button type="submit">Создать поле</button>
-    </form>
-</div>
+    <aside class="page-side">
+        <section th:replace="~{fragments/field-board :: content}"></section>
+    </aside>
 
-<div th:if="${field != null}">
-    <p th:text="'Размер: ' + ${field.width} + ' x ' + ${field.height}"></p>
+    <div class="page-main panels">
+        <div th:replace="~{fragments/units :: content}"></div>
+        <div th:replace="~{fragments/objects :: content}"></div>
+        <div th:replace="~{fragments/field-management :: content}"></div>
+    </div>
 
-    <table class="field">
-        <tr th:each="row : ${rows}">
-            <td th:each="cell : ${row}" th:class="${cell.css()}" th:text="${cell.text()}"></td>
-        </tr>
-    </table>
-
-    <h2>Боевые юниты</h2>
-
-    <p th:if="${units.isEmpty()}">Юнитов пока нет.</p>
-
-    <table class="list" th:if="${!units.isEmpty()}">
-        <tr>
-            <th>ID</th><th>Скорость</th><th>Здоровье</th>
-            <th>Дальность</th><th>Урон</th>
-            <th>Переместить</th><th>Стрелять</th><th></th>
-        </tr>
-        <tr th:each="u : ${units}">
-            <td th:text="${u.id}"></td>
-            <td th:text="${u.speed}"></td>
-            <td th:text="${u.health}"></td>
-            <td th:text="${u.attackRange}"></td>
-            <td th:text="${u.damage}"></td>
-            <td>
-                <form method="post" th:action="@{/units/{id}/move(id=${u.id})}">
-                    X: <input type="number" name="x" min="1" required style="width:60px">
-                    Y: <input type="number" name="y" min="1" required style="width:60px">
-                    <button type="submit">Переместить</button>
-                </form>
-            </td>
-            <td>
-                <form method="post" th:action="@{/units/{id}/fire(id=${u.id})}">
-                    <select name="direction">
-                        <option value="1">вверх</option>
-                        <option value="2">вниз</option>
-                        <option value="3">влево</option>
-                        <option value="4">вправо</option>
-                    </select>
-                    <button type="submit">Выстрел</button>
-                </form>
-            </td>
-            <td>
-                <form method="post" th:action="@{/units/{id}/delete(id=${u.id})}">
-                    <button type="submit">Удалить</button>
-                </form>
-            </td>
-        </tr>
-    </table>
-
-    <form method="post" th:action="@{/units}">
-        Скорость: <input type="number" name="speed" min="0" value="1" required>
-        Дальность: <input type="number" name="attackRange" min="1" value="3" required><br>
-        X: <input type="number" name="x" min="1" value="1" required>
-        Y: <input type="number" name="y" min="1" value="1" required>
-        Ширина: <input type="number" name="width" min="1" value="1" required>
-        Высота: <input type="number" name="height" min="1" value="1" required>
-        <button type="submit">Добавить юнит</button>
-    </form>
-
-    <h2>Статические объекты</h2>
-
-    <p th:if="${objects.isEmpty()}">Статических объектов пока нет.</p>
-
-    <table class="list" th:if="${!objects.isEmpty()}">
-        <tr>
-            <th>ID</th><th>Название</th><th>Переименовать</th><th></th>
-        </tr>
-        <tr th:each="o : ${objects}">
-            <td th:text="${o.id}"></td>
-            <td th:text="${o.name}"></td>
-            <td>
-                <form method="post" th:action="@{/objects/{id}/rename(id=${o.id})}">
-                    <input type="text" name="name" required>
-                    <button type="submit">Сохранить</button>
-                </form>
-            </td>
-            <td>
-                <form method="post" th:action="@{/objects/{id}/delete(id=${o.id})}">
-                    <button type="submit">Удалить</button>
-                </form>
-            </td>
-        </tr>
-    </table>
-
-    <form method="post" th:action="@{/objects}">
-        Название: <input type="text" name="name" required><br>
-        X: <input type="number" name="x" min="1" value="1" required>
-        Y: <input type="number" name="y" min="1" value="1" required>
-        Ширина: <input type="number" name="width" min="1" value="1" required>
-        Высота: <input type="number" name="height" min="1" value="1" required>
-        <button type="submit">Добавить объект</button>
-    </form>
-
-    <h2>Управление полем</h2>
-
-    <form method="post" th:action="@{/field/update}">
-        Новая ширина: <input type="number" name="width" min="1" required>
-        Новая высота: <input type="number" name="height" min="1" required>
-        <button type="submit">Изменить размер</button>
-    </form>
-
-    <form method="post" th:action="@{/field/delete}">
-        <button type="submit">Удалить поле</button>
-    </form>
 </div>
 </body>
 </html>

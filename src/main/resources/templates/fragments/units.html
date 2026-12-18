@@ -1,0 +1,338 @@
+<div th:fragment="content" class="entity-section">
+
+    <h2>Боевые юниты</h2>
+
+    <p class="empty-state" th:if="${units.isEmpty()}">
+        Юнитов пока нет.
+    </p>
+
+    <ul class="cards" th:if="${!units.isEmpty()}">
+
+        <li class="card unit-card" th:each="u : ${units}" th:style="'--id:' + ${u.id}">
+
+            <div class="unit-card-head">
+
+                <div class="unit-title">
+                    <span class="unit-dot"></span>
+                    <h3 th:text="'Юнит #' + ${u.id}"></h3>
+                </div>
+
+                <form method="post"
+                      th:action="@{/units/{id}/delete(id=${u.id})}"
+                      onsubmit="return confirm('Удалить юнита?')">
+
+                    <button type="submit" class="unit-delete-button">
+                        <span class="unit-icon icon-trash"></span>
+                        Удалить
+                    </button>
+
+                </form>
+            </div>
+
+            <div class="unit-section">
+
+                <h4 class="unit-section-label">Состояние</h4>
+
+                <dl class="unit-stats">
+
+                    <div class="unit-stat">
+                        <dt>
+                            <span class="unit-icon icon-health"></span>
+                            Здоровье
+                        </dt>
+
+                        <dd class="unit-stat-health">
+                            <progress max="100"
+                                      th:value="${u.health}"
+                                      th:classappend="${u.health le 30} ? 'low'">
+                            </progress>
+
+                            <span th:text="${u.health}"></span>
+                        </dd>
+                    </div>
+
+                    <div class="unit-stat">
+                        <dt>
+                            <span class="unit-icon icon-speed"></span>
+                            Скорость
+                        </dt>
+                        <dd th:text="${u.speed}"></dd>
+                    </div>
+
+                    <div class="unit-stat">
+                        <dt>
+                            <span class="unit-icon icon-range"></span>
+                            Дальность
+                        </dt>
+                        <dd th:text="${u.attackRange}"></dd>
+                    </div>
+
+                    <div class="unit-stat">
+                        <dt>
+                            <span class="unit-icon icon-damage"></span>
+                            Урон
+                        </dt>
+                        <dd th:text="${u.damage}"></dd>
+                    </div>
+
+                </dl>
+
+            </div>
+
+            <div class="unit-section">
+
+                <h4 class="unit-section-label">Действия</h4>
+
+                <div class="unit-actions">
+
+                    <form class="unit-panel unit-move"
+                          method="post"
+                          th:action="@{/units/{id}/move(id=${u.id})}">
+
+                        <h4 class="unit-panel-title">
+                            <span class="unit-icon icon-move"></span>
+                            Перемещение
+                        </h4>
+
+                        <div class="unit-move-fields">
+
+                            <label>
+                                <span>X</span>
+                                <input type="number"
+                                       name="x"
+                                       min="1"
+                                       placeholder="X"
+                                       required>
+                            </label>
+
+                            <label>
+                                <span>Y</span>
+                                <input type="number"
+                                       name="y"
+                                       min="1"
+                                       placeholder="Y"
+                                       required>
+                            </label>
+
+                            <button type="submit" class="btn-small">
+                                Переместить
+                            </button>
+
+                        </div>
+                    </form>
+
+                    <form class="unit-panel unit-fire"
+                          method="post"
+                          th:action="@{/units/{id}/fire(id=${u.id})}"
+                          th:attr="data-unit-id=${u.id},data-attack-range=${u.attackRange}">
+
+                        <h4 class="unit-panel-title">
+                            <span class="unit-icon icon-fire"></span>
+                            Стрельба
+                        </h4>
+
+                        <div class="unit-fire-buttons">
+
+                            <button type="submit"
+                                    class="btn-secondary btn-small"
+                                    name="direction"
+                                    value="3">
+                                ← Влево
+                            </button>
+
+                            <button type="submit"
+                                    class="btn-secondary btn-small"
+                                    name="direction"
+                                    value="1">
+                                ↑ Вверх
+                            </button>
+
+                            <button type="submit"
+                                    class="btn-secondary btn-small"
+                                    name="direction"
+                                    value="2">
+                                ↓ Вниз
+                            </button>
+
+                            <button type="submit"
+                                    class="btn-secondary btn-small"
+                                    name="direction"
+                                    value="4">
+                                → Вправо
+                            </button>
+
+                        </div>
+                    </form>
+
+                </div>
+
+            </div>
+
+            <div class="unit-section">
+
+                <h4 class="unit-section-label">Настройки</h4>
+
+                <details class="unit-panel unit-disclosure">
+
+                    <summary class="unit-disclosure-title">
+                        <span class="unit-icon icon-settings"></span>
+                        <span>Характеристики</span>
+                        <span class="disclosure-arrow"></span>
+                    </summary>
+
+                    <form class="unit-edit"
+                          method="post"
+                          th:action="@{/units/{id}/update(id=${u.id})}">
+
+                        <div class="unit-edit-fields">
+
+                            <label>
+                                <span>Скорость</span>
+                                <input type="number"
+                                       name="speed"
+                                       min="0"
+                                       th:value="${u.speed}"
+                                       required>
+                            </label>
+
+                            <label>
+                                <span>Дальность</span>
+                                <input type="number"
+                                       name="attackRange"
+                                       min="1"
+                                       th:value="${u.attackRange}"
+                                       required>
+                            </label>
+
+                            <label>
+                                <span>Урон</span>
+                                <input type="number"
+                                       name="damage"
+                                       min="1"
+                                       th:value="${u.damage}"
+                                       required>
+                            </label>
+
+                            <button type="submit"
+                                    class="btn-small unit-save-button">
+
+                                <span class="unit-icon icon-check"></span>
+                                Сохранить
+
+                            </button>
+
+                        </div>
+                    </form>
+
+                </details>
+
+            </div>
+
+        </li>
+    </ul>
+
+    <form class="create-entity-form create-unit-form"
+          method="post"
+          th:action="@{/units}">
+
+        <div class="form-grid">
+
+            <div class="form-group create-form-panel">
+
+                <h4 class="group-title">
+                    <span class="unit-icon icon-position"></span>
+                    Позиция
+                </h4>
+
+                <div class="group-fields">
+
+                    <label class="form-field">
+                        X
+                        <input type="number"
+                               name="x"
+                               min="1"
+                               value="1"
+                               required>
+                    </label>
+
+                    <label class="form-field">
+                        Y
+                        <input type="number"
+                               name="y"
+                               min="1"
+                               value="1"
+                               required>
+                    </label>
+
+                </div>
+            </div>
+
+            <div class="form-group create-form-panel">
+
+                <h4 class="group-title">
+                    <span class="unit-icon icon-size"></span>
+                    Размер
+                </h4>
+
+                <div class="group-fields">
+
+                    <label class="form-field">
+                        Ширина
+                        <input type="number"
+                               name="width"
+                               min="1"
+                               value="1"
+                               required>
+                    </label>
+
+                    <label class="form-field">
+                        Высота
+                        <input type="number"
+                               name="height"
+                               min="1"
+                               value="1"
+                               required>
+                    </label>
+
+                </div>
+            </div>
+
+            <div class="form-group create-form-panel">
+
+                <h4 class="group-title">
+                    <span class="unit-icon icon-settings"></span>
+                    Характеристики
+                </h4>
+
+                <div class="group-fields">
+
+                    <label class="form-field">
+                        Скорость
+                        <input type="number"
+                               name="speed"
+                               min="0"
+                               value="1"
+                               required>
+                    </label>
+
+                    <label class="form-field">
+                        Дальность
+                        <input type="number"
+                               name="attackRange"
+                               min="1"
+                               value="3"
+                               required>
+                    </label>
+
+                </div>
+            </div>
+
+        </div>
+
+        <div class="form-actions">
+            <button type="submit">Добавить юнит</button>
+        </div>
+
+    </form>
+
+</div>
